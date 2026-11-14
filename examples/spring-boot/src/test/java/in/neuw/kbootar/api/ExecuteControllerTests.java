@@ -43,6 +43,17 @@ class ExecuteControllerTests {
     }
 
     @Test
+    void grantsNoCrossOriginAccess() {
+        for (String origin : new String[] {"http://evil.example", "http://localhost:3000", "tauri://localhost", "null"}) {
+            client.options().uri("/api/execute")
+                    .header("Origin", origin)
+                    .header("Access-Control-Request-Method", "POST")
+                    .exchange()
+                    .expectHeader().doesNotExist("Access-Control-Allow-Origin");
+        }
+    }
+
+    @Test
     void acceptsSettingsWithMissingAndUnknownFields() {
         // The desktop app omits serverCipherSuite and adds sendUserAgent.
         execute("""
