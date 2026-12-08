@@ -15,3 +15,5 @@ target/
 *.p12
 *.pfx
 *.key
+
+examples/spring-boot/*.Dockerfile
