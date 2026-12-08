@@ -433,7 +433,10 @@ components:
         acceptEncoding:
           type: string
           default: "gzip, br, deflate"
-          description: Comma-separated response compression codings. Empty disables automatic decompression.
+          description: |
+            Comma-separated response compression codings. Empty disables automatic decompression.
+            An executor offers the target only the codings it can decode, and returns the decoded body:
+            one that cannot decode `br` leaves it out of the `Accept-Encoding` it sends.
 
     ProxyResponse:
       type: object

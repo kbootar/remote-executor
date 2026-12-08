@@ -5,6 +5,7 @@ import in.neuw.kbootar.collection.MultipartPart;
 import in.neuw.kbootar.tls.DomainTlsProperties.DomainEntry;
 import in.neuw.kbootar.tls.DomainTlsProperties.Kind;
 import in.neuw.kbootar.tls.DomainTlsRegistry;
+import io.netty.handler.codec.compression.Brotli;
 import io.netty.handler.ssl.SslContextBuilder;
 import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import org.slf4j.Logger;
@@ -264,6 +265,12 @@ public class RequestExecutor {
     }
 
     private static String normalizedAcceptEncoding(String configured) {
+        return normalizedAcceptEncoding(configured, Brotli.isAvailable());
+    }
+
+    // A coding is offered to the target only when this service can decode it: Netty decodes brotli
+    // only with brotli4j on the classpath, and a body it cannot decode would reach the app as raw bytes.
+    static String normalizedAcceptEncoding(String configured, boolean brotliAvailable) {
         if (configured == null || configured.isBlank()) {
             return "";
         }
@@ -275,6 +282,7 @@ public class RequestExecutor {
                         || coding.equals("brotli")
                         || coding.equals("deflate"))
                 .map(coding -> coding.equals("brotli") ? "br" : coding)
+                .filter(coding -> brotliAvailable || !coding.equals("br"))
                 .distinct()
                 .reduce((left, right) -> left + ", " + right)
                 .orElse("");

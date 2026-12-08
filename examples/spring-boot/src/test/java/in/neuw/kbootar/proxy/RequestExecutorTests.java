@@ -1,5 +1,6 @@
 package in.neuw.kbootar.proxy;
 
+import io.netty.handler.codec.compression.Brotli;
 import in.neuw.kbootar.collection.ApiRequest;
 import in.neuw.kbootar.tls.DomainTlsProperties;
 import in.neuw.kbootar.tls.DomainTlsRegistry;
@@ -167,8 +168,15 @@ class RequestExecutorTests {
         ProxyResponse result = executor().execute(request, settings(false, false, 10))
                 .block(Duration.ofSeconds(5));
 
-        assertEquals("gzip, br, deflate", result.body());
+        assertEquals(Brotli.isAvailable() ? "gzip, br, deflate" : "gzip, deflate", result.body());
         assertEquals("HTTP/1.1", result.httpVersion());
+    }
+
+    @Test
+    void brotliIsOfferedOnlyWhenItCanBeDecoded() {
+        assertEquals("gzip, deflate", RequestExecutor.normalizedAcceptEncoding("gzip, br, deflate", false));
+        assertEquals("gzip, br, deflate", RequestExecutor.normalizedAcceptEncoding("gzip, brotli, deflate", true));
+        assertEquals("", RequestExecutor.normalizedAcceptEncoding("br", false));
     }
 
     private RequestExecutor executor() {
