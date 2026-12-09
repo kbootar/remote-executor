@@ -146,7 +146,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProxyResponse'
         '400':
-          description: Malformed request payload (for example, the body is not valid JSON).
+          description: |
+            Malformed request payload. A body that is valid JSON but has no `request`
+            object, or a `request` without a `method` or a `url`, comes back as a
+            `ProxyError` with the code `INVALID_REQUEST`. A body that is not valid
+            JSON gets the server's default 400 body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProxyError'
+              examples:
+                noRequest:
+                  summary: The request object is missing
+                  value:
+                    error: INVALID_REQUEST
+                    message: "The body must hold a \"request\" object with a method and a url."
         '502':
           description: |
             The executor could not complete the outbound call: TLS handshake
@@ -485,8 +499,10 @@ components:
       properties:
         error:
           type: string
-          enum: [SSL_HANDSHAKE_FAILED, CONNECTION_REFUSED, TIMEOUT, PROXY_ERROR]
-          description: Stable error code. `PROXY_ERROR` is the catch-all.
+          enum: [SSL_HANDSHAKE_FAILED, CONNECTION_REFUSED, TIMEOUT, PROXY_ERROR, INVALID_REQUEST]
+          description: |
+            Stable error code. `PROXY_ERROR` is the catch-all for a call that could not
+            be completed; `INVALID_REQUEST` comes only with a `400`.
         message:
           type: string
           description: Human-readable detail. The app shows this to the user.

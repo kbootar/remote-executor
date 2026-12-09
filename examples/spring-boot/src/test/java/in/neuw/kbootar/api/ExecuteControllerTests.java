@@ -67,6 +67,35 @@ class ExecuteControllerTests {
                 .jsonPath("$.resolvedUrl").isEqualTo("http://localhost:" + port + "/mock/ping");
     }
 
+    private WebTestClient.ResponseSpec post(String body) {
+        return client.post().uri("/api/execute").contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange();
+    }
+
+    @Test
+    void rejectsABodyWithoutARequestObject() {
+        post("{\"method\":\"GET\",\"url\":\"http://localhost:%d/mock/ping\"}".formatted(port))
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.error").isEqualTo("INVALID_REQUEST")
+                .jsonPath("$.message").value(message -> assertThat((String) message).contains("\"request\""));
+    }
+
+    @Test
+    void rejectsARequestWithoutAMethodOrAUrl() {
+        post("{\"request\":{\"url\":\"http://localhost:%d/mock/ping\"}}".formatted(port))
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.error").isEqualTo("INVALID_REQUEST")
+                .jsonPath("$.message").isEqualTo("request.method is missing.");
+        post("{\"request\":{\"method\":\"GET\",\"url\":\" \"}}")
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.message").isEqualTo("request.url is missing.");
+    }
+
+    @Test
+    void acceptsARequestWithoutSettings() {
+        post("{\"request\":{\"method\":\"GET\",\"url\":\"http://localhost:%d/mock/ping\"}}".formatted(port))
+                .expectStatus().isOk().expectBody().jsonPath("$.status").isEqualTo(200);
+    }
+
     @Test
     void acceptsEmptySettings() {
         execute("{}").expectStatus().isOk().expectBody().jsonPath("$.status").isEqualTo(200);

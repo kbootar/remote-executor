@@ -31,6 +31,11 @@ public class ExecuteController {
     Mono<ResponseEntity<?>> execute(@RequestBody ExecuteRequest executeRequest, ServerHttpRequest http) {
         long start = System.nanoTime();
         String id = http.getId();
+        String invalid = invalidReason(executeRequest.request());
+        if (invalid != null) {
+            log.warn("execute id={} rejected: {}", id, invalid);
+            return Mono.just(ResponseEntity.badRequest().body(new ProxyError("INVALID_REQUEST", invalid)));
+        }
         String target = describe(executeRequest.request());
         log.info("execute id={} request {}", id, target);
         return requestExecutor.execute(executeRequest.request(), executeRequest.settings())
@@ -43,6 +48,19 @@ public class ExecuteController {
                             id, target, error.error(), error.message(), (System.nanoTime() - start) / 1_000_000);
                     return Mono.just(ResponseEntity.status(502).body(error));
                 });
+    }
+
+    private static String invalidReason(ApiRequest request) {
+        if (request == null) {
+            return "The body must hold a \"request\" object with a method and a url.";
+        }
+        if (request.method() == null || request.method().isBlank()) {
+            return "request.method is missing.";
+        }
+        if (request.url() == null || request.url().isBlank()) {
+            return "request.url is missing.";
+        }
+        return null;
     }
 
     // Method, host and path only: query strings and userinfo routinely carry credentials.
