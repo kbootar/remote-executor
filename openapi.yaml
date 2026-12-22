@@ -153,17 +153,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProxyResponse'
+                $ref: '#/components/schemas/ExecuteResponse'
         '400':
           description: |
             Malformed request payload. A body that is valid JSON but has no `request`
             object, or a `request` without a `method` or a `url`, comes back as a
-            `ProxyError` with the code `INVALID_REQUEST`. A body that is not valid
+            `ExecuteError` with the code `INVALID_REQUEST`. A body that is not valid
             JSON gets the server's default 400 body.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProxyError'
+                $ref: '#/components/schemas/ExecuteError'
               examples:
                 noRequest:
                   summary: The request object is missing
@@ -179,7 +179,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProxyError'
+                $ref: '#/components/schemas/ExecuteError'
               examples:
                 tls:
                   summary: TLS handshake failed
@@ -348,7 +348,7 @@ components:
             An executor offers the target only the codings it can decode, and returns the decoded body:
             one that cannot decode `br` leaves it out of the `Accept-Encoding` it sends.
 
-    ProxyResponse:
+    ExecuteResponse:
       type: object
       required: [status, headers, setCookies, body, durationMs, resolvedUrl, httpVersion]
       properties:
@@ -389,15 +389,15 @@ components:
           description: HTTP version negotiated with the target, as reported by the client.
           example: "HTTP/2"
 
-    ProxyError:
+    ExecuteError:
       type: object
       required: [error, message]
       properties:
         error:
           type: string
-          enum: [SSL_HANDSHAKE_FAILED, CONNECTION_REFUSED, TIMEOUT, PROXY_ERROR, INVALID_REQUEST]
+          enum: [SSL_HANDSHAKE_FAILED, CONNECTION_REFUSED, TIMEOUT, EXECUTION_ERROR, INVALID_REQUEST]
           description: |
-            Stable error code. `PROXY_ERROR` is the catch-all for a call that could not
+            Stable error code. `EXECUTION_ERROR` is the catch-all for a call that could not
             be completed; `INVALID_REQUEST` comes only with a `400`.
         message:
           type: string

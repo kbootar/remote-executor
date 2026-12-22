@@ -1,6 +1,6 @@
 package in.neuw.kbootar.api;
 
-public record ProxyError(
+public record ExecuteError(
         String error,
         String message
 ) {}

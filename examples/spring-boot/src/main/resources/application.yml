@@ -10,7 +10,7 @@ kbootar:
     # Per-domain TLS configuration — resolved server-side, never sent over the wire.
     # Matching: exact hostname first, then wildcard (*.example.com), in declaration order.
     #
-    # kind: FILE (default) — cert/key/CA loaded from proxy-host filesystem paths
+    # kind: FILE (default) — cert/key/CA loaded from executor-host filesystem paths
     # kind: BASE64         — cert/key/CA supplied as base64-encoded content
     #                        (use env-var refs so secrets never land in plain YAML)
     #

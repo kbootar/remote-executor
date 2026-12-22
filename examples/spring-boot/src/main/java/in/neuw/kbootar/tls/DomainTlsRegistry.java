@@ -16,7 +16,7 @@ import java.util.Optional;
  *   2. Wildcard match       — "*.example.com"   matches any single-level subdomain
  * First match in declaration order wins.
  *
- * All cert/key paths resolve on the proxy host filesystem.
+ * All cert/key paths resolve on the executor host filesystem.
  * Nothing TLS-related is accepted from API callers.
  */
 @Service

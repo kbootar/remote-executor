@@ -1,4 +1,4 @@
-package in.neuw.kbootar.proxy;
+package in.neuw.kbootar.executor;
 
 import in.neuw.kbootar.collection.ApiRequest;
 import in.neuw.kbootar.collection.MultipartPart;
@@ -70,7 +70,7 @@ public class RequestExecutor {
         this.domainTlsRegistry = domainTlsRegistry;
     }
 
-    public Mono<ProxyResponse> execute(ApiRequest request, RequestSettings settings) {
+    public Mono<ExecuteResponse> execute(ApiRequest request, RequestSettings settings) {
         RequestSettings s = settings != null ? settings : RequestSettings.defaults();
         Instant start = Instant.now();
         URI targetUri = URI.create(request.url());
@@ -113,7 +113,7 @@ public class RequestExecutor {
                 negotiatedHttpVersion);
     }
 
-    private Mono<ProxyResponse> exchange(
+    private Mono<ExecuteResponse> exchange(
             WebClient webClient,
             ApiRequest request,
             RequestSettings settings,
@@ -145,7 +145,7 @@ public class RequestExecutor {
             if (settings.followRedirects() && isRedirect(response.statusCode())) {
                 String location = response.headers().asHttpHeaders().getFirst(HttpHeaders.LOCATION);
                 if (location == null || location.isBlank()) {
-                    return toProxyResponse(response, start, uri, negotiatedHttpVersion);
+                    return toExecuteResponse(response, start, uri, negotiatedHttpVersion);
                 }
                 if (redirectCount >= Math.max(0, settings.maxRedirects())) {
                     return response.releaseBody().then(Mono.error(new IllegalStateException(
@@ -184,11 +184,11 @@ public class RequestExecutor {
                         negotiatedHttpVersion));
             }
 
-            return toProxyResponse(response, start, uri, negotiatedHttpVersion);
+            return toExecuteResponse(response, start, uri, negotiatedHttpVersion);
         });
     }
 
-    private Mono<ProxyResponse> toProxyResponse(
+    private Mono<ExecuteResponse> toExecuteResponse(
             ClientResponse response,
             Instant start,
             URI resolvedUri,
@@ -199,7 +199,7 @@ public class RequestExecutor {
                 response.headers().asHttpHeaders().get(HttpHeaders.SET_COOKIE), List.of());
         return response.bodyToMono(String.class)
                 .defaultIfEmpty("")
-                .map(body -> new ProxyResponse(
+                .map(body -> new ExecuteResponse(
                         response.statusCode().value(),
                         response.headers().asHttpHeaders().toSingleValueMap(),
                         setCookies,

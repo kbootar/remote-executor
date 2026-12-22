@@ -17,7 +17,7 @@ public record DomainTlsProperties(List<DomainEntry> domains) {
      * TLS configuration for a single hostname pattern.
      *
      * hostname : exact ("api.example.com") or wildcard ("*.example.com")
-     * kind     : FILE (default) — use *Path fields pointing to proxy-host filesystem
+     * kind     : FILE (default) — use *Path fields pointing to executor-host filesystem
      *            BASE64         — use *Base64 fields containing base64-encoded content
      *                            (useful when certs are injected via env vars or secrets managers)
      * format   : PEM (default) or PKCS12

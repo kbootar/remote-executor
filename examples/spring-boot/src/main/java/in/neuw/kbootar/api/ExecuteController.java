@@ -1,7 +1,7 @@
 package in.neuw.kbootar.api;
 
 import in.neuw.kbootar.collection.ApiRequest;
-import in.neuw.kbootar.proxy.RequestExecutor;
+import in.neuw.kbootar.executor.RequestExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -34,7 +34,7 @@ public class ExecuteController {
         String invalid = invalidReason(executeRequest.request());
         if (invalid != null) {
             log.warn("execute id={} rejected: {}", id, invalid);
-            return Mono.just(ResponseEntity.badRequest().body(new ProxyError("INVALID_REQUEST", invalid)));
+            return Mono.just(ResponseEntity.badRequest().body(new ExecuteError("INVALID_REQUEST", invalid)));
         }
         String target = describe(executeRequest.request());
         log.info("execute id={} request {}", id, target);
@@ -43,7 +43,7 @@ public class ExecuteController {
                         id, target, response.status(), response.durationMs()))
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .onErrorResume(e -> {
-                    ProxyError error = toError(e);
+                    ExecuteError error = toError(e);
                     log.warn("execute id={} response {} failed: {} - {} ({}ms)",
                             id, target, error.error(), error.message(), (System.nanoTime() - start) / 1_000_000);
                     return Mono.just(ResponseEntity.status(502).body(error));
@@ -78,7 +78,7 @@ public class ExecuteController {
         }
     }
 
-    private static ProxyError toError(Throwable e) {
+    private static ExecuteError toError(Throwable e) {
         Throwable root = rootCause(e);
         String error;
         String message;
@@ -94,11 +94,11 @@ public class ExecuteController {
             error = "TIMEOUT";
             message = "Request to target timed out: " + root.getMessage();
         } else {
-            error = "PROXY_ERROR";
+            error = "EXECUTION_ERROR";
             message = root.getMessage() != null ? root.getMessage() : e.getMessage();
         }
 
-        return new ProxyError(error, message);
+        return new ExecuteError(error, message);
     }
 
     private static Throwable rootCause(Throwable e) {

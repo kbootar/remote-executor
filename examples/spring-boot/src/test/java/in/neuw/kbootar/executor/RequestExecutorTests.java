@@ -1,4 +1,4 @@
-package in.neuw.kbootar.proxy;
+package in.neuw.kbootar.executor;
 
 import io.netty.handler.codec.compression.Brotli;
 import in.neuw.kbootar.collection.ApiRequest;
@@ -63,9 +63,9 @@ class RequestExecutorTests {
         ApiRequest request = new ApiRequest(
                 "POST", startUrl, Map.of(), "payload", null, List.of());
 
-        ProxyResponse preserved = executor.execute(request, settings(true, false, 10))
+        ExecuteResponse preserved = executor.execute(request, settings(true, false, 10))
                 .block(Duration.ofSeconds(5));
-        ProxyResponse converted = executor.execute(request, settings(false, false, 10))
+        ExecuteResponse converted = executor.execute(request, settings(false, false, 10))
                 .block(Duration.ofSeconds(5));
 
         assertEquals("POST|payload", preserved.body());
@@ -165,7 +165,7 @@ class RequestExecutorTests {
                 null,
                 List.of());
 
-        ProxyResponse result = executor().execute(request, settings(false, false, 10))
+        ExecuteResponse result = executor().execute(request, settings(false, false, 10))
                 .block(Duration.ofSeconds(5));
 
         assertEquals(Brotli.isAvailable() ? "gzip, br, deflate" : "gzip, deflate", result.body());

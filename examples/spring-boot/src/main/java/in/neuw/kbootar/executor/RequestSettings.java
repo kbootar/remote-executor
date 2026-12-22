@@ -1,4 +1,4 @@
-package in.neuw.kbootar.proxy;
+package in.neuw.kbootar.executor;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
