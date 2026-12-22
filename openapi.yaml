@@ -21,7 +21,10 @@ info:
     (`id`, `collectionId`, `name`, `authConfig`). They are not part of the
     contract; implementations must ignore them rather than reject the request.
 
-    **Authentication to the executor** is not yet defined by this spec.
+    **Authentication** is out of scope for this contract on purpose. An executor
+    does not authenticate its callers; the layer in front of it (load balancer,
+    reverse proxy or API gateway) does, with whatever scheme the deployer
+    chooses. An executor must be reachable only through that layer.
   version: 0.1.0
   contact:
     name: Karanbir Singh

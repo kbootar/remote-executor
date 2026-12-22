@@ -29,7 +29,9 @@ It listens on `http://localhost:8080`. In the app, switch to Remote mode and ent
 
 ## Securing the executor
 
-The reference app has no authentication of its own. Run it behind a reverse proxy that terminates TLS and enforces auth, and expose only `POST /api/execute` (never `/mock`). It fetches any URL it is asked to, so keep it reachable only by callers you trust.
+Authentication is handled in front of the executor, not by it. This is by design: the contract defines no auth scheme, and the reference app has no authentication of its own. Run it behind a load balancer or reverse proxy that terminates TLS and enforces auth, and expose only `POST /api/execute` (never `/mock`).
+
+Make that layer the only way in. The executor's own port must not be reachable from anywhere else, including other services on the same network. It fetches any URL it is asked to, so keep it reachable only by callers you trust.
 
 The Kbootar app can authenticate to the executor with Basic Auth, an API key header, or a Bearer token. Choose one in the app's Remote Executor settings and enforce the same scheme at your proxy; the app sends it as an ordinary request header on every call. For mutual TLS, have your proxy require client certificates on the executor's hostname and add a matching client certificate for that hostname in the app's certificate store; the app presents it automatically. The OAuth2 option in the dialog is not applied to the executor connection yet.
 
