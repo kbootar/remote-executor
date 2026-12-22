@@ -21,10 +21,13 @@ info:
     (`id`, `collectionId`, `name`, `authConfig`). They are not part of the
     contract; implementations must ignore them rather than reject the request.
 
-    **Authentication** is out of scope for this contract on purpose. An executor
-    does not authenticate its callers; the layer in front of it (load balancer,
-    reverse proxy or API gateway) does, with whatever scheme the deployer
-    chooses. An executor must be reachable only through that layer.
+    **Authentication.** Callers of an executor must be authenticated, but this
+    contract fixes neither the scheme nor where it is enforced. Validation
+    (Basic Auth, an API key, mutual TLS, OAuth2 access tokens) may be done by a
+    layer in front of the executor, such as a load balancer, reverse proxy or
+    API gateway, or by the executor itself. That choice is the implementor's.
+    When a layer in front does it, the executor must be reachable only through
+    that layer.
   version: 0.1.0
   contact:
     name: Karanbir Singh

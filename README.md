@@ -29,11 +29,11 @@ It listens on `http://localhost:8080`. In the app, switch to Remote mode and ent
 
 ## Securing the executor
 
-Authentication is handled in front of the executor, not by it. This is by design: the contract defines no auth scheme, and the reference app has no authentication of its own. Run it behind a load balancer or reverse proxy that terminates TLS and enforces auth, and expose only `POST /api/execute` (never `/mock`).
+Every executor must authenticate its callers. Where that happens is up to the implementor: the contract defines no auth scheme. Validation, whether Basic Auth, an API key, mutual TLS or OAuth2 access tokens, can live outside the executor at a load balancer, reverse proxy or API gateway, or be built into the executor itself.
 
-Make that layer the only way in. The executor's own port must not be reachable from anywhere else, including other services on the same network. It fetches any URL it is asked to, so keep it reachable only by callers you trust.
+The reference app takes the first route and has no authentication of its own. Run it behind a load balancer or reverse proxy that terminates TLS and enforces auth, and expose only `POST /api/execute` (never `/mock`). Make that layer the only way in: the executor's own port must not be reachable from anywhere else, including other services on the same network. It fetches any URL it is asked to, so keep it reachable only by callers you trust.
 
-The Kbootar app can authenticate to the executor with Basic Auth, an API key header, or a Bearer token. Choose one in the app's Remote Executor settings and enforce the same scheme at your proxy; the app sends it as an ordinary request header on every call. For mutual TLS, have your proxy require client certificates on the executor's hostname and add a matching client certificate for that hostname in the app's certificate store; the app presents it automatically. The OAuth2 option in the dialog is not applied to the executor connection yet.
+The Kbootar app can authenticate to the executor with Basic Auth, an API key header, or a Bearer token. Choose one in the app's Remote Executor settings and enforce the same scheme wherever you validate callers; the app sends it as an ordinary request header on every call. For mutual TLS, have your proxy require client certificates on the executor's hostname and add a matching client certificate for that hostname in the app's certificate store; the app presents it automatically. The OAuth2 option in the dialog is not applied to the executor connection yet.
 
 ![Remote Executor settings in the Kbootar app](docs/remote-executor-settings.webp)
 
