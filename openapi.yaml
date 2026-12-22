@@ -1,20 +1,19 @@
 openapi: 3.1.0
 
 info:
-  title: kbootar Proxy API
+  title: Kbootar Remote Executor API
   description: |
-    Backend proxy API for kbootar.
+    The contract for a Kbootar Remote Executor: a self-hosted execution engine
+    that runs HTTP requests from inside the network where it is deployed.
 
-    Variable substitution, auth token management, and environment resolution
-    happen on the client (app) side before the request reaches the proxy.
-    The proxy receives a fully resolved HTTP request, applies server-side
-    mTLS/CA configuration where configured, executes the outbound call via
-    WebClient, and returns the response.
+    The app designs the request; the executor executes it. Variable
+    substitution, auth token management and environment resolution happen in
+    the app. The executor receives one fully resolved HTTP request, makes the
+    outbound call with any TLS identity or private CA it holds for the target,
+    and returns the response.
 
-    This document is the contract for a Kbootar Remote Executor. Any service
-    that implements `POST /api/execute` as described here can be used from the
-    app's Remote mode. `/mock` is specific to this reference implementation and
-    is not part of the contract.
+    Any service that implements `POST /api/execute` as described here can be
+    used from the app's Remote mode, in any language.
 
     **Unknown fields.** The app currently sends extra top-level properties
     (`environment`, `proxySettings`, `bypass`) and extra `request` properties
@@ -35,13 +34,11 @@ info:
 
 servers:
   - url: http://localhost:8080
-    description: Local proxy (default)
+    description: Local executor (default)
 
 tags:
   - name: Execute
-    description: Execute outbound HTTP requests through the proxy
-  - name: Mock
-    description: Echo endpoint — useful for testing the proxy itself
+    description: Execute outbound HTTP requests from the executor's network
 
 paths:
 
@@ -50,10 +47,16 @@ paths:
       tags: [Execute]
       summary: Execute an HTTP request
       description: |
-        Executes a fully resolved HTTP request. The proxy:
-        1. Looks up the target hostname in `DomainTlsRegistry` for per-domain mTLS/CA config (server-side only — not accepted from callers)
-        2. Builds a `WebClient` with the given `RequestSettings`
-        3. Sends the request and streams the response back
+        Executes one fully resolved HTTP request and returns the target's response.
+
+        - **TLS material stays on the executor.** Client certificates and private
+          CAs for a target are configured on the executor and are never accepted
+          from callers.
+        - **Redirects.** When following a redirect, credentials (`Authorization`,
+          `Cookie`, `Proxy-Authorization`) must not be sent to a different origin
+          (scheme, host or port). `followAuthHeader` lifts this for `Authorization`.
+        - **Timeouts.** An executor must bound how long it waits for a target and
+          answer `502` with `TIMEOUT` when that bound is reached.
 
         All `{{variable}}` substitution and auth token attachment are done by the
         calling app before this endpoint is invoked.
@@ -189,138 +192,17 @@ paths:
                     error: CONNECTION_REFUSED
                     message: "Could not connect to target: Connection refused"
 
-  /mock:
-    get:
-      tags: [Mock]
-      operationId: mockRootGet
-      summary: Echo GET at /mock
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    post:
-      tags: [Mock]
-      operationId: mockRootPost
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    put:
-      tags: [Mock]
-      operationId: mockRootPut
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    delete:
-      tags: [Mock]
-      operationId: mockRootDelete
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    patch:
-      tags: [Mock]
-      operationId: mockRootPatch
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-
-  /mock/{path}:
-    parameters:
-      - $ref: '#/components/parameters/MockPath'
-    get:
-      tags: [Mock]
-      summary: Echo GET — any path depth below /mock
-      operationId: mockGet
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    post:
-      tags: [Mock]
-      operationId: mockPost
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    put:
-      tags: [Mock]
-      operationId: mockPut
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    delete:
-      tags: [Mock]
-      operationId: mockDelete
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-    patch:
-      tags: [Mock]
-      operationId: mockPatch
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-      responses:
-        '200':
-          $ref: '#/components/responses/MockResponse'
-
 components:
-
-  parameters:
-    MockPath:
-      name: path
-      in: path
-      required: true
-      schema:
-        type: string
-      description: |
-        Any path segment(s) below `/mock/`. Multi-segment paths (e.g. `/mock/a/b/c`)
-        are matched by the Spring `/**` wildcard and echoed back verbatim.
-
-  responses:
-    MockResponse:
-      description: Echoed request details
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/MockEchoResponse'
 
   schemas:
 
     ExecuteRequest:
       type: object
-      required: [request, settings]
+      required: [request]
       additionalProperties: true
-      description: Properties other than `request` and `settings` must be ignored.
+      description: |
+        `settings` is optional; a missing object or field takes its default.
+        Properties other than `request` and `settings` must be ignored.
       properties:
         request:
           $ref: '#/components/schemas/ApiRequest'
@@ -352,7 +234,7 @@ components:
             type: string
           description: |
             HTTP headers to send. Auth headers (Bearer, Basic, etc.) should be
-            attached here by the app before calling the proxy.
+            attached here by the app before calling the executor.
           example:
             Authorization: "Bearer eyJhbGciOiJSUzI1NiJ9..."
             Content-Type: "application/json"
@@ -396,8 +278,8 @@ components:
     RequestSettings:
       type: object
       description: |
-        HTTP client behaviour overrides. All fields are optional; defaults match
-        `RequestSettings.defaults()` in the Java source.
+        HTTP client behaviour overrides. Every field is optional and takes the
+        default listed here when missing.
       properties:
         httpVersion:
           type: string
@@ -407,7 +289,10 @@ components:
         sslVerification:
           type: boolean
           default: true
-          description: Verify the server's TLS certificate. Set `true` for production targets.
+          description: |
+            Verify the target's TLS certificate and hostname. `false` turns both
+            checks off for this request; an executor may refuse that for targets
+            it holds a client certificate or private CA for.
         followRedirects:
           type: boolean
           default: true
@@ -418,7 +303,7 @@ components:
         followAuthHeader:
           type: boolean
           default: false
-          description: Re-send the `Authorization` header on redirected requests.
+          description: Keep the `Authorization` header when a redirect leads to a different origin.
         removeRefererOnRedirect:
           type: boolean
           default: false
@@ -428,10 +313,15 @@ components:
         encodeUrl:
           type: boolean
           default: true
-          description: Percent-encode the URL before sending.
+          description: |
+            App-side setting: the app encodes `url` before calling. An executor
+            sends `url` as received and may ignore this field.
         disableCookieJar:
           type: boolean
           default: false
+          description: |
+            App-side setting: the cookie jar lives in the app, fed by `setCookies`.
+            An executor may ignore this field.
         serverCipherSuite:
           type: boolean
           default: false
@@ -449,7 +339,7 @@ components:
         cipherSuites:
           type: string
           default: ""
-          description: Comma-separated cipher suite names. Empty string means server defaults.
+          description: Comma-separated cipher suite names. Empty string means the executor's defaults.
         acceptEncoding:
           type: string
           default: "gzip, br, deflate"
@@ -512,31 +402,3 @@ components:
         message:
           type: string
           description: Human-readable detail. The app shows this to the user.
-
-    MockEchoResponse:
-      type: object
-      description: Echo of the incoming request, logged server-side.
-      properties:
-        method:
-          type: string
-          example: POST
-        path:
-          type: string
-          example: /mock/pet/123
-        queryParams:
-          type: object
-          additionalProperties:
-            type: array
-            items:
-              type: string
-        headers:
-          type: object
-          additionalProperties:
-            type: string
-          description: Request headers (multi-value joined with `, `).
-        body:
-          type: [string, "null"]
-          description: Raw request body string, or `null` if no body.
-        _kbootar:
-          type: string
-          enum: [mock]
